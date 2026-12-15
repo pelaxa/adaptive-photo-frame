@@ -34,6 +34,12 @@ const RESTART_SETTLE_MS = 3000;
 const READY_TRIES = 60;
 const READY_POLL_MS = 1000;
 const READY_REQUEST_MS = 2000;
+/**
+ * After the host rewrites custom.css in the mounted folder, the container can briefly still see the old or an empty file (seen with Docker Desktop on macOS), so the
+ * check asks again for at least CSS_TRIES * CSS_POLL_MS milliseconds (5 seconds; never less than 3) before it fails.
+ */
+const CSS_TRIES = 10;
+const CSS_POLL_MS = 500;
 /** `docker stop` must finish within this many milliseconds (the app handles SIGTERM at once). */
 const STOP_LIMIT_MS = 3000;
 /** How many characters of a long value are shown when a check fails. */
@@ -129,8 +135,13 @@ try {
   check((await fetch(`${base}/`).catch(() => null))?.status === 200, 'the page loads');
   rmSync(join(work, 'config', 'custom.css')); // container-owned, same as config.jsonc above
   writeFileSync(join(work, 'config', 'custom.css'),'.frame { border-color: transparent; }');
-  const css = await fetch(`${base}/custom.css`).catch(() => null);
-  check(css?.status === 200 && css.headers.get('content-type') === 'text/css' && (await css.text()).includes('transparent'), 'custom.css from the config folder is served (and picked up without a restart)');
+  let cssServed = false;
+  for (let i = 0; i < CSS_TRIES && !cssServed; i++) {
+    const css = await fetch(`${base}/custom.css`).catch(() => null);
+    cssServed = css?.status === 200 && css.headers.get('content-type') === 'text/css' && (await css.text()).includes('transparent');
+    if (!cssServed) await new Promise(resolve => setTimeout(resolve, CSS_POLL_MS));
+  }
+  check(cssServed, 'custom.css from the config folder is served (and picked up without a restart)');
   const health = docker(['exec', name, 'node', '/app/docker/healthcheck.js']);
   check(health.ok, 'the health check passes');
   const declared = docker(['image', 'inspect', image, '--format', '{{json .Config.Healthcheck.Test}}']);
