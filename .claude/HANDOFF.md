@@ -96,7 +96,10 @@ verified, and what is open. Keep it short and update it when the state changes.
   Earlier, on the previous distroless image: Immich live in the container (132 photos), `--user 1000:1000` cache warning, missing config exits with a clear message.
 - Trivy (same pinned scanner as CI; HIGH/CRITICAL, fixable only) is clean on the Alpine image. A full scan shows two MEDIUM, `glob` and `minimatch` bundled inside npm, which
   only a newer npm can fix (the weekly rebuild picks it up). Alternatives measured on 2026-11-05: Debian slim ~200 findings (52 HIGH), distroless 49 MEDIUM/LOW unfixed.
-  No `.trivyignore` is needed; if a future finding has no fix, add one with a comment.
+  **Temporary exception, 2026-12-15 (to be undone):** npm 12.2.3 (latest) bundles tar 7.5.22 with 22 HIGH findings fixed only in tar 8.0.0+. Tried and rejected: `npm install tar@8` inside npm
+  (404), copying tar 8.1.8 over npm's copy (npm 12 then exits 1 on any install; tar 8 is an ESM rewrite), tar 7.5.24 (works, but the same pinned Trivy still reports 21 HIGH). So `docker/Dockerfile` pins
+  `NPM_VERSION=12.2.3` and `.trivyignore.yaml` (passed with `--ignorefile` in `docker.yml`) ignores those CVE ids for that one file, expiring 2027-01-31 (an expired entry makes the scan fail again, checked).
+  UNDO when `npm view npm@latest dependencies.tar` is 8.x: steps are at the top of `.trivyignore.yaml`. New tar CVEs can appear and break CI again: check they are the same tar, then add the id.
 - Labels: the Dockerfile sets `version`, `revision`, `created`, `source`, `url` (plus title, description, vendor, licenses) from build args `APF_VERSION`, `APF_REVISION`, `APF_CREATED`, `APF_SOURCE`.
   `dockerBuild.js` takes the repository address from the git remote (this clone has no remote yet, so local images have an empty source/url until one is added). The smoke test checks them (source/url strictly only when `CI` is set).
 - Custom styles: optional `config/custom.css` (template `config/custom.example.css`), served at `/custom.css` (`lib/customCss.js`) and loaded after `style.css`.

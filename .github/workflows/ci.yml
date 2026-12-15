@@ -1,4 +1,4 @@
-# Runs the unit tests on every push and pull request.
+# Runs the unit tests on every push to main or master, and on every pull request.
 name: CI
 
 on:
