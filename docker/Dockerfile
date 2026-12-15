@@ -40,7 +40,9 @@ RUN apk upgrade --no-cache
 
 # The npm that comes with the base image can lag behind and bundle packages with known vulnerabilities, so update it (as root, before USER).
 # NPM_VERSION can pin a version for a reproducible build.
-ARG NPM_VERSION=latest
+# TEMPORARY pin (2026-12-15): 12.2.3 is the latest npm and bundles tar 7.5.22, whose HIGH findings are ignored in .trivyignore.yaml until npm ships tar 8.
+# Pinned so the ignore list matches what is scanned. TO UNDO: see the note at the top of .trivyignore.yaml.
+ARG NPM_VERSION=12.2.3
 RUN npm install -g npm@${NPM_VERSION} && npm cache clean --force
 
 # App packages first (cached until package.json changes). The lock file is used when present; commit it for reproducible builds.

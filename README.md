@@ -157,7 +157,10 @@ capabilities dropped and `no-new-privileges`. All three were tested together wit
 - **Keep it patched.** Rebuild regularly (`npm run docker:build -- --pull`) so new base-image fixes are picked up, and scan the image (for example `docker scout cves
   adaptive-photo-frame` or `trivy image adaptive-photo-frame`). The base tags move, so a build today and a build next month are not identical.
   The Dockerfile updates npm and the Alpine packages at build time (`--build-arg NPM_VERSION=<version>` pins npm), because the versions bundled in the base image can
-  carry known vulnerabilities; the CI scan (HIGH and CRITICAL with a fix available) was clean with this. The two MEDIUM findings left are `glob` and `minimatch` bundled inside npm itself, which only a newer npm release can fix.
+  carry known vulnerabilities. The two MEDIUM findings left are `glob` and `minimatch` bundled inside npm itself, which only a newer npm release can fix.
+  **Temporary exception (2026-12-15):** npm 12.2.3, the latest release, bundles `tar` 7.5.22, which has HIGH findings fixed only in `tar` 8; npm cannot use `tar` 8 yet. The Dockerfile therefore
+  pins npm 12.2.3, and `.trivyignore.yaml` lists those findings for that one file, with an expiry date (2027-01-31). The app never calls this `tar`; npm uses it only to unpack packages when plugins are installed
+  in the container. The exception is removed when a newer npm bundles `tar` 8 (the note at the top of `.trivyignore.yaml` lists the steps).
 - **Reproducible installs.** The build uses `npm ci` when `package-lock.json` is present and falls back to `npm install` when it is not. Commit
   the lock files (the root one and the one in each plugin folder) so builds install exactly what was tested.
 
